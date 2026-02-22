@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>URL to Markdown Converter</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        /* Language Switcher Styles */
+        .lang-switcher {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            gap: 5px;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 5px;
+            border-radius: 8px;
+            backdrop-filter: blur(10px);
+        }
+
+        .lang-btn {
+            padding: 8px 16px;
+            font-size: 14px;
+            font-weight: 600;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: transparent;
+            color: white;
+        }
+
+        .lang-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .lang-btn.active {
+            background: white;
+            color: #667eea;
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 30px;
+            margin-bottom: 20px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .input-group input {
+            flex: 1;
+            padding: 15px 20px;
+            font-size: 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2);
+        }
+
+        .btn {
+            padding: 15px 30px;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .error-message {
+            background: #fee;
+            color: #c00;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        .result-section {
+            display: none;
+        }
+
+        .result-section.show {
+            display: block;
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .result-header h3 {
+            color: #333;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .markdown-output {
+            background: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 20px;
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid #f0f0f0;
+            border-top-color: #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #333;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 8px;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.3s;
+            z-index: 1000;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .url-info {
+            background: #f0f4ff;
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .url-info a {
+            color: #667eea;
+            text-decoration: none;
+        }
+
+        .url-info a:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 768px) {
+            .input-group {
+                flex-direction: column;
+            }
+
+            .header h1 {
+                font-size: 1.8rem;
+            }
+
+            .result-header {
+                flex-direction: column;
+                gap: 15px;
+                align-items: flex-start;
+            }
+
+            .lang-switcher {
+                position: static;
+                justify-content: center;
+                margin-bottom: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Language Switcher -->
+    <div class="lang-switcher">
+        <button class="lang-btn active" data-lang="en" onclick="setLanguage('en')">EN</button>
+        <button class="lang-btn" data-lang="ru" onclick="setLanguage('ru')">RU</button>
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <h1>🔗 URL to Markdown</h1>
+            <p data-i18n="subtitle">Convert any webpage to Markdown format</p>
+        </div>
+
+        <div class="card">
+            <div class="input-group">
+                <input type="url" id="urlInput" data-i18n-placeholder="urlPlaceholder" placeholder="Enter page URL (e.g.: https://example.com)" autofocus>
+                <button class="btn btn-primary" id="convertBtn" onclick="convertUrl()" data-i18n="convertBtn">
+                    Convert
+                </button>
+            </div>
+
+            <div class="error-message" id="errorMessage"></div>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p data-i18n="loading">Loading and converting page...</p>
+            </div>
+
+            <div class="result-section" id="resultSection">
+                <div class="url-info" id="urlInfo"></div>
+                
+                <div class="result-header">
+                    <h3>📄 <span data-i18n="resultTitle">Markdown Result</span></h3>
+                    <div class="button-group">
+                        <button class="btn btn-secondary" onclick="copyToClipboard()">
+                            📋 <span data-i18n="copyBtn">Copy</span>
+                        </button>
+                        <button class="btn btn-secondary" onclick="downloadMarkdown()">
+                            💾 <span data-i18n="downloadBtn">Download</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="markdown-output" id="markdownOutput"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        let currentMarkdown = '';
+        let currentUrl = '';
+        let currentLang = 'en';
+
+        // Translations
+        const translations = {
+            en: {
+                subtitle: 'Convert any webpage to Markdown format',
+                urlPlaceholder: 'Enter page URL (e.g.: https://example.com)',
+                convertBtn: 'Convert',
+                loading: 'Loading and converting page...',
+                resultTitle: 'Markdown Result',
+                copyBtn: 'Copy',
+                downloadBtn: 'Download',
+                sourceLabel: 'Source:',
+                copiedToast: 'Copied to clipboard!',
+                downloadedToast: 'File downloaded!',
+                errorEmptyUrl: 'Please enter a page URL',
+                errorServer: 'Server connection error. Try again later.',
+                errorConversion: 'An error occurred during conversion'
+            },
+            ru: {
+                subtitle: 'Конвертируйте любую веб-страницу в формат Markdown',
+                urlPlaceholder: 'Введите URL страницы (например: https://example.com)',
+                convertBtn: 'Конвертировать',
+                loading: 'Загрузка и конвертация страницы...',
+                resultTitle: 'Результат в Markdown',
+                copyBtn: 'Копировать',
+                downloadBtn: 'Скачать',
+                sourceLabel: 'Источник:',
+                copiedToast: 'Скопировано в буфер обмена!',
+                downloadedToast: 'Файл скачан!',
+                errorEmptyUrl: 'Пожалуйста, введите URL страницы',
+                errorServer: 'Ошибка соединения с сервером. Попробуйте позже.',
+                errorConversion: 'Произошла ошибка при конвертации'
+            }
+        };
+
+        // Initialize language from localStorage or default to 'en'
+        function initLanguage() {
+            const savedLang = localStorage.getItem('appLanguage') || 'en';
+            setLanguage(savedLang);
+        }
+
+        // Set language and update UI
+        function setLanguage(lang) {
+            currentLang = lang;
+            localStorage.setItem('appLanguage', lang);
+            
+            // Update active button
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.lang === lang);
+            });
+
+            // Update HTML lang attribute
+            document.documentElement.lang = lang;
+
+            // Update all translatable elements
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.dataset.i18n;
+                if (translations[lang][key]) {
+                    el.textContent = translations[lang][key];
+                }
+            });
+
+            // Update placeholders
+            document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+                const key = el.dataset.i18nPlaceholder;
+                if (translations[lang][key]) {
+                    el.placeholder = translations[lang][key];
+                }
+            });
+        }
+
+        // Get translation for current language
+        function t(key) {
+            return translations[currentLang][key] || translations['en'][key] || key;
+        }
+
+        // Handle Enter key press
+        document.getElementById('urlInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                convertUrl();
+            }
+        });
+
+        async function convertUrl() {
+            const urlInput = document.getElementById('urlInput');
+            const url = urlInput.value.trim();
+
+            if (!url) {
+                showError(t('errorEmptyUrl'));
+                return;
+            }
+
+            // Hide previous results and errors
+            hideError();
+            document.getElementById('resultSection').classList.remove('show');
+            document.getElementById('loading').classList.add('show');
+
+            // Disable button
+            const convertBtn = document.getElementById('convertBtn');
+            convertBtn.disabled = true;
+
+            try {
+                const response = await fetch('/convert', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ url: url })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    currentMarkdown = data.markdown;
+                    currentUrl = data.url;
+
+                    // Display result
+                    document.getElementById('markdownOutput').textContent = data.markdown;
+                    document.getElementById('urlInfo').innerHTML = 
+                        `<strong>${t('sourceLabel')}</strong> <a href="${data.url}" target="_blank">${data.url}</a>`;
+                    document.getElementById('resultSection').classList.add('show');
+                } else {
+                    showError(data.error || t('errorConversion'));
+                }
+            } catch (error) {
+                showError(t('errorServer'));
+                console.error('Error:', error);
+            } finally {
+                document.getElementById('loading').classList.remove('show');
+                convertBtn.disabled = false;
+            }
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.textContent = message;
+            errorDiv.classList.add('show');
+        }
+
+        function hideError() {
+            document.getElementById('errorMessage').classList.remove('show');
+        }
+
+        async function copyToClipboard() {
+            if (!currentMarkdown) return;
+
+            try {
+                await navigator.clipboard.writeText(currentMarkdown);
+                showToast(t('copiedToast'));
+            } catch (error) {
+                // Fallback for older browsers
+                const textarea = document.createElement('textarea');
+                textarea.value = currentMarkdown;
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+                showToast(t('copiedToast'));
+            }
+        }
+
+        function downloadMarkdown() {
+            if (!currentMarkdown) return;
+
+            // Extract domain for filename
+            let filename = 'page.md';
+            try {
+                const url = new URL(currentUrl);
+                filename = url.hostname.replace('www.', '') + '.md';
+            } catch (e) {
+                // Use default name
+            }
+
+            const blob = new Blob([currentMarkdown], { type: 'text/markdown;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            showToast(t('downloadedToast'));
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // Initialize on page load
+        initLanguage();
+    </script>
+</body>
+</html>
